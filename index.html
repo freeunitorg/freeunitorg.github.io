@@ -539,6 +539,7 @@
       h1 { font-size: 2rem; }
     }
   </style>
+  <link rel="alternate" type="text/markdown" href="/install.md" title="Install FreeUnit (for AI agents)">
 </head>
 <body>
 
@@ -633,16 +634,36 @@
 <section id="install">
   <div class="container">
     <h2>Installation</h2>
+    <p>Using an AI agent? Copy this prompt:</p>
     <div class="code-block">
-      <span class="comment"># Build from source</span><br>
-      <span class="cmd">git clone</span> https://github.com/freeunitorg/freeunit<br>
+      Install FreeUnit on this machine and check it with a PHP demo.<br>
+      Follow https://freeunit.org/install.md<br>
+      Stop if Unit or FreeUnit is already installed, and ask me before you<br>
+      install packages, use root or open a port.
+    </div>
+    <p style="margin-top:1.25rem">By hand: Docker (nothing to compile)</p>
+    <div class="code-block">
+      <span class="cmd">docker pull</span> ghcr.io/freeunitorg/freeunit:1.37.3-php-8.5<br>
+      <span class="comment"># how to run and check it: <a href="/install.md" style="color:inherit">install.md</a></span>
+    </div>
+    <p style="margin-top:1.25rem">macOS: Homebrew (compiles for you)</p>
+    <div class="code-block">
+      <span class="cmd">brew tap</span> freeunitorg/unit https://github.com/freeunitorg/homebrew-unit<br>
+      <span class="cmd">brew install</span> freeunitorg/unit/unit<br>
+      <span class="comment"># and a language module, e.g. freeunitorg/unit/unit-php</span>
+    </div>
+    <p style="margin-top:1.25rem">Or build from source (compiles on your machine)</p>
+    <div class="code-block">
+      <span class="comment"># needs a C compiler, make, OpenSSL and PCRE2 headers</span><br>
+      <span class="cmd">git clone</span> --branch 1.37.3 https://github.com/freeunitorg/freeunit<br>
       <span class="cmd">cd</span> freeunit<br>
-      <span class="cmd">./configure</span> --openssl --otel<br>
+      <span class="cmd">./configure</span> --openssl<br>
+      <span class="comment"># add a language module, e.g. ./configure php</span><br>
       <span class="cmd">make</span><br>
-      <span class="cmd">sudo make</span> unitd-install
+      <span class="cmd">sudo make</span> install
     </div>
     <div class="install-note">
-      Official packages are coming soon.<br>
+      Debian 13 and Alpine packages: see the <a href="https://docs.freeunit.org/installation/">installation docs</a>. apt and dnf repositories are coming soon.<br>
       Docker images are available — see <a href="https://github.com/freeunitorg/freeunit/pkgs/container/freeunit">GitHub Packages</a>.<br>
       PHP 8.5 support requires FreeUnit — not available in the archived upstream.
     </div>
@@ -709,7 +730,7 @@
       </div>
       <div class="status-row">
         <div class="dot red"></div>
-        <div class="status-label">Official packages</div>
+        <div class="status-label">apt and dnf repositories</div>
         <div class="status-note">coming soon</div>
       </div>
       <div class="status-row">

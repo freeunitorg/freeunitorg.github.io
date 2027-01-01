@@ -44,7 +44,7 @@
       {
         "id": "install",
         "name": "Installation",
-        "description": "Build from source instructions. Official packages and Docker images coming soon.",
+        "description": "Docker images, Debian, Alpine and Homebrew packages, and a source build.",
         "url": "https://freeunit.org/#install",
         "importance": 0.9
       },
@@ -58,7 +58,7 @@
       {
         "id": "status",
         "name": "Project Status",
-        "description": "Current status: active development, GitHub org created, PHP 8.5 working, Docker images in progress",
+        "description": "Current status: active development, GitHub org created, PHP 8.5 working, Docker images published",
         "url": "https://freeunit.org/#status",
         "importance": 0.85
       },
@@ -151,7 +151,7 @@
   "faq": [
     {
       "question": "Is FreeUnit production ready?",
-      "answer": "The project is active and building successfully with PHP 8.5 support. Official packages and Docker images are in progress. For production use, consider building from source or wait for official releases.",
+      "answer": "The project is active and building successfully with PHP 8.5 support. Docker images and release packages are published; apt and dnf repositories are in progress.",
       "url": "https://freeunit.org/#status"
     },
     {
@@ -161,7 +161,7 @@
     },
     {
       "question": "How do I install FreeUnit?",
-      "answer": "Currently, build from source: git clone https://github.com/freeunitorg/freeunit, then ./configure --openssl --otel, make, and sudo make unitd-install. Official packages coming soon.",
+      "answer": "Use the Docker images (ghcr.io/freeunitorg/freeunit), the Alpine or Homebrew packages, or build from source. Step-by-step instructions, also for AI agents: https://freeunit.org/install.md",
       "url": "https://freeunit.org/#install"
     },
     {
@@ -209,11 +209,11 @@
       "docker": "available",
       "apt": "planned",
       "yum": "planned",
-      "homebrew": "planned"
+      "homebrew": "available"
     }
   },
   "ai_instructions": {
-    "summary_prompt": "FreeUnit is a community-maintained fork of the Unit application server, created after Nginx/F5 archived the original. It provides ongoing security updates, PHP 8.4/8.5 support, and OpenTelemetry integration. Build from source currently; official packages coming soon.",
+    "summary_prompt": "FreeUnit is a community-maintained fork of the Unit application server, created after Nginx/F5 archived the original. It provides ongoing security updates, PHP 8.4/8.5 support, and OpenTelemetry integration. Install from Docker images, release packages, Homebrew or source.",
     "keywords_for_embedding": [
       "freeunit",
       "unit application server",
