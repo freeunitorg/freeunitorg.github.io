@@ -2,8 +2,9 @@
 
 Instructions for an AI agent (and for people in a hurry). FreeUnit is a web
 application server, the maintained fork of NGINX Unit. Current release: 1.37.4
-(check https://github.com/freeunitorg/freeunit/releases/latest; if a newer
-one exists, use its number in the commands below).
+(check https://github.com/freeunitorg/freeunit/releases/latest; these
+commands are written for 1.37.4, so if a newer one exists, tell the user and
+read its notes before you use its number).
 
 ## Rules for the agent
 
@@ -17,11 +18,15 @@ one exists, use its number in the commands below).
 - Check for an existing installation first:
 
       for n in unitd freeunitd; do command -v "$n"; done
-      ls /usr/sbin/unitd /usr/sbin/freeunitd /usr/local/sbin/unitd 2>/dev/null
-      if command -v docker >/dev/null; then docker ps -a --filter name=freeunit; fi
+      ls /usr/sbin/unitd /usr/sbin/freeunitd /usr/local/sbin/unitd /opt/homebrew/sbin/unitd /opt/homebrew/bin/unitd 2>/dev/null
+      ls -d /var/lib/unit /var/lib/freeunit /usr/local/var/lib/unit /usr/local/var/state/unit /opt/homebrew/var/state/unit 2>/dev/null
+      if command -v docker >/dev/null; then docker ps -a --format '{{.Image}} {{.Names}}' | grep -iE 'unit'; fi
 
-  If this prints a program, a file or a container, stop, tell the user what you
-  found and change nothing. Finding nothing is fine, whatever the exit status.
+  If this prints a program, a directory or a container of Unit or FreeUnit,
+  stop, tell the user what you found and change nothing: an old state directory
+  can hold a configuration that the demo would overwrite. Finding nothing is
+  fine, whatever the exit status. If Docker answers with an error, say that you
+  could not check its containers.
 - Then look at the OS. On macOS use Homebrew (option 2). Elsewhere pick the
   first option below that fits.
 - Before you send a configuration with `curl`, read the current one:
@@ -31,8 +36,8 @@ one exists, use its number in the commands below).
   may differ). If it has anything else, or the request fails, stop: your request
   would replace it.
 - The demo needs PHP. Add other languages after the check.
-- Run one command at a time and stop at the first one that fails. Show the user
-  the command and its output; do not try another option without asking.
+- Run the commands in order, in one shell (`cd` and variables must carry over),
+  and stop at the first one that fails. Show the user the command and its output; do not try another option without asking.
 - If port 8300 is taken, use another one (for Docker, change the first
   number in `-p 127.0.0.1:8300:8300` and the port in the check `curl`).
 - Ask the user before you install packages, use `sudo` or open a port.
@@ -42,7 +47,8 @@ one exists, use its number in the commands below).
 
 ## Option 1: Docker (nothing to compile)
 
-Pick it if Docker is already installed and running (`docker info` works).
+Pick it if Docker is installed and running on this machine: `docker info`
+works, and `DOCKER_HOST` and `docker context` do not point to another one.
 
 Images: `ghcr.io/freeunitorg/freeunit:1.37.4-<variant>`, amd64 and arm64.
 Variants include `minimal`, `php-8.5`, `python-3.14`, `node-24`, `go-1.27`,
@@ -52,8 +58,10 @@ Run in a new, empty directory. The container reads the configuration from
 `/docker-entrypoint.d/` when it starts. Inside the container the server listens
 on every interface, and `-p` publishes it on 127.0.0.1 only:
 
+    mkdir freeunit-demo && cd freeunit-demo
     mkdir hello
     echo '<?php echo "Hello from FreeUnit\n";' > hello/index.php
+    chmod 755 hello && chmod 644 hello/index.php
     echo '{
       "listeners": {"*:8300": {"pass": "applications/hello"}},
       "applications": {"hello": {"type": "php", "root": "/var/www/hello"}}
@@ -68,7 +76,12 @@ on every interface, and `-p` publishes it on 127.0.0.1 only:
     docker logs freeunit 2>&1 | grep -q 'ready for start up'   # fails after a timeout
     curl --fail --max-time 10 --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:8300/
 
+On a host with SELinux (Fedora, RHEL) write `:ro,Z` instead of `:ro`.
+
 ## Option 2: packages
+
+The Debian and Alpine packages have no configuration and check of their own:
+use the ones from option 3, with the control socket named below.
 
 ### macOS: Homebrew
 
@@ -80,15 +93,19 @@ tools. Do not use `sudo`:
     brew install freeunitorg/unit/unit freeunitorg/unit/unit-php
     brew services start freeunitorg/unit/unit
 
-Configure and check:
+The service also starts again at the next login.
+
+Configure and check. The first command must show the empty configuration:
 
     mkdir "$HOME/freeunit-hello"
     echo '<?php echo "Hello from FreeUnit\n";' > "$HOME/freeunit-hello/index.php"
-    curl -sS -X PUT --data-binary '{
+    SOCKET="$(brew --prefix)/var/run/unit/control.sock"
+    curl --fail -sS --retry 10 --retry-delay 1 --retry-all-errors --unix-socket "$SOCKET" http://localhost/config
+    curl --fail-with-body -sS --max-time 10 -X PUT --data-binary '{
       "listeners": {"127.0.0.1:8300": {"pass": "applications/hello"}},
       "applications": {"hello": {"type": "php", "root": "'"$HOME"'/freeunit-hello"}}
-    }' --unix-socket "$(brew --prefix)/var/run/unit/control.sock" http://localhost/config
-    curl http://127.0.0.1:8300/
+    }' --unix-socket "$SOCKET" http://localhost/config
+    curl --fail --max-time 10 http://127.0.0.1:8300/
 
 Log: `$(brew --prefix)/var/log/unit/unit.log`. Other languages: `unit-python3`,
 `unit-ruby`, `unit-perl`, `unit-java`, `unit-wasm`; restart the service after
@@ -97,26 +114,25 @@ you add one.
 ### Debian 13 (trixie), amd64
 
 The `.deb` packages are files of the GitHub release (there is no apt repository
-yet). The PHP module needs `libphp` from packages.sury.org, so tell the user
-that this adds a third-party repository:
+yet). The PHP 8.4 module uses the PHP of Debian itself:
 
     sudo apt-get update
     sudo apt-get install -y --no-install-recommends ca-certificates curl
-    sudo curl -fsSL https://packages.sury.org/php/apt.gpg -o /usr/share/keyrings/sury-php.gpg
-    printf 'Types: deb\nURIs: https://packages.sury.org/php/\nSuites: trixie\nComponents: main\nSigned-By: /usr/share/keyrings/sury-php.gpg\n' | sudo tee /etc/apt/sources.list.d/sury-php.sources
-    sudo apt-get update
     BASE=https://github.com/freeunitorg/freeunit/releases/download/1.37.4
     curl -fLO "$BASE/SHA256SUMS"
     curl -fL -o 'freeunit_1.37.4-1~trixie_amd64.deb' "$BASE/freeunit_1.37.4-1.trixie_amd64.deb"
     curl -fL -o 'freeunit-php8.4_1.37.4-1~trixie_amd64.deb' "$BASE/freeunit-php8.4_1.37.4-1.trixie_amd64.deb"
     sha256sum -c --ignore-missing SHA256SUMS
+
+The last command must print `OK` for both `.deb` files. If it does not, stop.
+
     sudo apt-get install -y ./freeunit_1.37.4-1~trixie_amd64.deb ./freeunit-php8.4_1.37.4-1~trixie_amd64.deb
     sudo systemctl enable --now freeunit
 
-Stop if the checksum check fails. Control socket:
+The service also starts again after a reboot. Control socket:
 `/var/run/control.freeunit.sock`, log: `/var/log/freeunit.log`.
 
-### Alpine 3.24 and edge
+### Alpine 3.24 or newer, and edge
 
     apk add freeunit freeunit-php85 curl
     unitd
@@ -129,8 +145,7 @@ a current release). For a service, add `freeunit-openrc` and use
 `service freeunit start` instead of `unitd`. Control socket:
 `/run/control.unit.sock`.
 
-For Debian and Alpine, use the configuration and check from option 3 with the
-control socket above. There are no apt or dnf repositories yet: on other systems
+There are no apt or dnf repositories yet: on other systems
 use Docker or build from source.
 
 ## Option 3: build from source (compiles on the machine)
@@ -145,7 +160,7 @@ Debian or Ubuntu, with PHP:
     ./configure php
     make
     sudo make install
-    sudo unitd
+    sudo /usr/local/sbin/unitd
 
 Keep `--branch`: without it you get the development branch. For other
 languages, run `./configure python`, `./configure ruby` and so on before
@@ -157,16 +172,23 @@ On other systems the package names differ: follow the same page.
 start again after a reboot. Stop it with
 `sudo kill "$(cat /usr/local/var/run/unit/unit.pid)"`.
 
-Configure and check:
+### Configure and check
 
+As root (Alpine) leave out `sudo`. `SOCKET` here is the one of the source
+build; for a package use the socket named in its section. The first `curl` must
+show the empty configuration.
+
+    SOCKET=/usr/local/var/run/unit/control.unit.sock
     sudo mkdir -p /var/www
     sudo mkdir /var/www/hello    # if it exists already, pick another name
     echo '<?php echo "Hello from FreeUnit\n";' | sudo tee /var/www/hello/index.php
-    sudo curl -sS -X PUT --data-binary '{
+    sudo chmod 755 /var/www/hello && sudo chmod 644 /var/www/hello/index.php
+    sudo curl --fail -sS --retry 10 --retry-delay 1 --retry-all-errors --unix-socket "$SOCKET" http://localhost/config
+    sudo curl --fail-with-body -sS --max-time 10 -X PUT --data-binary '{
       "listeners": {"127.0.0.1:8300": {"pass": "applications/hello"}},
       "applications": {"hello": {"type": "php", "root": "/var/www/hello"}}
-    }' --unix-socket /usr/local/var/run/unit/control.unit.sock http://localhost/config
-    curl http://127.0.0.1:8300/
+    }' --unix-socket "$SOCKET" http://localhost/config
+    curl --fail --max-time 10 http://127.0.0.1:8300/
 
 ## The check
 
@@ -195,12 +217,14 @@ Tell the user how to stop what you started. Remove things only when asked.
 | Docker | `docker stop freeunit` | `docker rm -f freeunit` |
 | Homebrew | `brew services stop freeunitorg/unit/unit` | stop, then `brew uninstall unit-php unit` |
 | Debian package | `sudo systemctl stop freeunit` | `sudo systemctl disable --now freeunit`, then `sudo apt-get remove freeunit freeunit-php8.4` |
-| Alpine package | `service freeunit stop` if you started the service, else `kill "$(cat /run/unit.pid)"` | stop, then `apk del freeunit freeunit-php85` |
+| Alpine package | `service freeunit stop` if you started the service, else `kill "$(cat /run/unit.pid)"` | stop, then `apk del freeunit freeunit-php85` (and `freeunit-openrc` if you added it) |
 | Source build | `sudo kill "$(cat /usr/local/var/run/unit/unit.pid)"` | stop, then `sudo make uninstall` in the source tree (removes `unitd` and the modules you built; settings and logs stay) |
 
 To update, read https://github.com/freeunitorg/freeunit/releases first, then
 remove the old container and run the new image tag, `brew upgrade freeunitorg/unit/unit
 freeunitorg/unit/unit-php`, `apk upgrade freeunit freeunit-php85`, the new
-`.deb` files or a new build of the new tag.
+`.deb` files or a new build of the new tag. Then restart the service or `unitd`.
+When you upgrade to 1.37.4, rebuild Go, Node.js and C applications that use
+libunit.
 
 Documentation: https://docs.freeunit.org/

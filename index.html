@@ -649,8 +649,7 @@
     <p style="margin-top:1.25rem">macOS: Homebrew (compiles for you)</p>
     <div class="code-block">
       <span class="cmd">brew tap</span> freeunitorg/unit https://github.com/freeunitorg/homebrew-unit<br>
-      <span class="cmd">brew install</span> freeunitorg/unit/unit<br>
-      <span class="comment"># and a language module, e.g. freeunitorg/unit/unit-php</span><br>
+      <span class="cmd">brew install</span> freeunitorg/unit/unit freeunitorg/unit/unit-php<br>
       <span class="comment"># how to start and check it: <a href="/install.md" style="color:inherit">install.md</a></span>
     </div>
     <p style="margin-top:1.25rem">Or build from source (compiles on your machine)</p>
@@ -659,9 +658,10 @@
       <span class="cmd">git clone</span> --branch 1.37.4 https://github.com/freeunitorg/freeunit<br>
       <span class="cmd">cd</span> freeunit<br>
       <span class="cmd">./configure</span> --openssl<br>
-      <span class="comment"># add a language module, e.g. ./configure php</span><br>
+      <span class="comment"># for PHP also: ./configure php (needs the PHP headers and embed library)</span><br>
       <span class="cmd">make</span><br>
-      <span class="cmd">sudo make</span> install
+      <span class="cmd">sudo make</span> install<br>
+      <span class="comment"># all steps: <a href="/install.md" style="color:inherit">install.md</a></span>
     </div>
     <div class="install-note">
       Debian 13 and Alpine packages: see the <a href="https://docs.freeunit.org/installation/">installation docs</a>. apt and dnf repositories are coming soon.<br>
