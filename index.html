@@ -643,19 +643,20 @@
     </div>
     <p style="margin-top:1.25rem">By hand: Docker (nothing to compile)</p>
     <div class="code-block">
-      <span class="cmd">docker pull</span> ghcr.io/freeunitorg/freeunit:1.37.3-php-8.5<br>
+      <span class="cmd">docker pull</span> ghcr.io/freeunitorg/freeunit:1.37.4-php-8.5<br>
       <span class="comment"># how to run and check it: <a href="/install.md" style="color:inherit">install.md</a></span>
     </div>
     <p style="margin-top:1.25rem">macOS: Homebrew (compiles for you)</p>
     <div class="code-block">
       <span class="cmd">brew tap</span> freeunitorg/unit https://github.com/freeunitorg/homebrew-unit<br>
       <span class="cmd">brew install</span> freeunitorg/unit/unit<br>
-      <span class="comment"># and a language module, e.g. freeunitorg/unit/unit-php</span>
+      <span class="comment"># and a language module, e.g. freeunitorg/unit/unit-php</span><br>
+      <span class="comment"># how to start and check it: <a href="/install.md" style="color:inherit">install.md</a></span>
     </div>
     <p style="margin-top:1.25rem">Or build from source (compiles on your machine)</p>
     <div class="code-block">
       <span class="comment"># needs a C compiler, make, OpenSSL and PCRE2 headers</span><br>
-      <span class="cmd">git clone</span> --branch 1.37.3 https://github.com/freeunitorg/freeunit<br>
+      <span class="cmd">git clone</span> --branch 1.37.4 https://github.com/freeunitorg/freeunit<br>
       <span class="cmd">cd</span> freeunit<br>
       <span class="cmd">./configure</span> --openssl<br>
       <span class="comment"># add a language module, e.g. ./configure php</span><br>
